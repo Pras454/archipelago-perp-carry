@@ -144,7 +144,11 @@ def main() -> int:
         # the next cron run completes the remainder.
         delta = max(-0.24 * equity, min(0.24 * equity, delta))
         side = "buy" if delta > 0 else "sell"
-        qty = abs(delta) / prices[symbol]
+        # Venue qty increment is 0.00001; finer precision is refused (422).
+        qty = int(abs(delta) / prices[symbol] * 100000) / 100000
+        if qty <= 0:
+            print(f"{symbol} skip: qty rounds to zero")
+            continue
         state["counter"] += 1
         order = {
             "client_order_id": f"mf1.{commit8}.{state['counter']}",
@@ -152,12 +156,16 @@ def main() -> int:
             "asset_class": "crypto",
             "side": side,
             "type": "market",
-            "qty": f"{qty:.6f}",
+            "qty": f"{qty:.5f}",
             "time_in_force": "gtc",
         }
         resp = http_json(f"{API}/v1/orders", api_key, order)
-        status = (resp.get("order") or {}).get("status", resp.get("status", "?"))
-        print(f"{symbol} {side} qty={qty:.6f} (~${abs(delta):.0f}) -> {status}")
+        if "order" not in resp:
+            print(f"{symbol} {side} qty={qty:.5f} REFUSED: {json.dumps(resp)[:300]}")
+            continue
+        status = resp["order"].get("status", "?")
+        filled = resp["order"].get("filled_qty", "?")
+        print(f"{symbol} {side} qty={qty:.5f} (~${abs(delta):.0f}) -> {status} filled={filled}")
         time.sleep(1)
 
     state_path.write_text(json.dumps(state, indent=2))
