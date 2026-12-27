@@ -75,6 +75,9 @@ def write_atomically(destination: Path, payload: bytes) -> None:
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(payload)
+        # mkstemp creates 0600; the grader reads outputs as another user,
+        # so the published receipt must be world-readable (0644).
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, destination)
     except BaseException:
         try:
