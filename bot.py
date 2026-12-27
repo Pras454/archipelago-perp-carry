@@ -47,7 +47,7 @@ GROSS_TARGET = 0.60          # fraction of equity, all symbols together
 DEADBAND = 0.003             # 0.3% 24h momentum needed to hold a side
 DAY_STOP = -0.008            # flatten + stop after a -0.8% UTC day
 DAY_LOCK = 0.012             # flatten + stop after a +1.2% UTC day
-DRIFT = 0.25                 # rebalance when |current-target| > 25% of target
+DRIFT = 0.005                # rebalance when |current-target| > 0.5% of target
 UA = "archipelago-perp-carry/1.0"
 
 
