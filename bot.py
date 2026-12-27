@@ -144,8 +144,11 @@ def main() -> int:
         # the next cron run completes the remainder.
         delta = max(-0.24 * equity, min(0.24 * equity, delta))
         side = "buy" if delta > 0 else "sell"
-        # Venue qty increment is 0.00001; finer precision is refused (422).
-        qty = int(abs(delta) / prices[symbol] * 100000) / 100000
+        # Venue qty increments differ per symbol (BTC 0.00001, ETH 0.0001,
+        # SOL 0.01); finer precision is refused with 422 qty_increment.
+        inst = http_json(f"{API}/v1/instruments/{symbol}", api_key)
+        step = float(inst.get("qty_increment", "0.00001"))
+        qty = int(abs(delta) / prices[symbol] / step) * step
         if qty <= 0:
             print(f"{symbol} skip: qty rounds to zero")
             continue
@@ -156,7 +159,7 @@ def main() -> int:
             "asset_class": "crypto",
             "side": side,
             "type": "market",
-            "qty": f"{qty:.5f}",
+            "qty": f"{qty:.5f}".rstrip("0").rstrip("."),
             "time_in_force": "gtc",
         }
         resp = http_json(f"{API}/v1/orders", api_key, order)
